@@ -1,6 +1,8 @@
-// Instana Collector - MUST be initialized BEFORE any other imports
-// This wraps Express, PG driver, and HTTP modules for automatic tracing
-require('@instana/collector')
+require('@instana/collector')({
+  serviceName: 'purchase-orders-api',
+  // agentHost: process.env.INSTANA_AGENT_HOST || '127.0.0.1',
+  // agentPort: process.env.INSTANA_AGENT_PORT ? parseInt(process.env.INSTANA_AGENT_PORT) : 443,
+});
 
 const express = require('express')
 const cors = require('cors')
