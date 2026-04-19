@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react'
-import api, { api as apiClient } from '../services/api'
+import apiClient from '../services/api'
 
 const PurchaseOrderPage = () => {
   const [orders, setOrders] = useState([])
+  const [suppliers, setSuppliers] = useState([])
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
     supplierId: '',
@@ -15,7 +16,17 @@ const PurchaseOrderPage = () => {
 
   useEffect(() => {
     fetchOrders()
+    fetchSuppliers()
   }, [])
+
+  const fetchSuppliers = async () => {
+    try {
+      const response = await apiClient.get('/suppliers')
+      setSuppliers(response.data.data || response.data || [])
+    } catch (error) {
+      console.error('Failed to fetch suppliers:', error)
+    }
+  }
 
   const fetchOrders = async () => {
     try {
@@ -81,7 +92,7 @@ const PurchaseOrderPage = () => {
               <td>{order.id}</td>
               <td><strong>{order.supplier?.name || 'Unknown'}</strong></td>
               <td>{new Date(order.orderDate).toLocaleDateString()}</td>
-              <td>${order.totalAmount.toFixed(2)}</td>
+              <td>${parseFloat(order.totalAmount).toFixed(2)}</td>
               <td>
                 <span className={`badge ${getStatusBadge(order.status)}`}>
                   {order.status}
@@ -152,6 +163,9 @@ const PurchaseOrderPage = () => {
                     required
                   >
                     <option value="">Select a Supplier</option>
+                    {suppliers.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -241,10 +255,11 @@ const PurchaseOrderPage = () => {
           </div>
           <div className="card-body">
             <p className="mb-2">Select a supplier from the dropdown above to create a new purchase order.</p>
-            <ul>
-              {orders.filter(o => o.supplier?.name).map((order) => (
-                <li key={order.id} className="list-group-item d-flex justify-content-between align-items-center">
-                  {order.supplier?.name || 'Unknown'} - ${order.totalAmount.toFixed(2)} ({order.status})
+            <ul className="list-group">
+              {suppliers.map((s) => (
+                <li key={s.id} className="list-group-item d-flex justify-content-between align-items-center">
+                  {s.name}
+                  <span className="badge bg-secondary">{s.purchaseOrders?.length || 0} orders</span>
                 </li>
               ))}
             </ul>

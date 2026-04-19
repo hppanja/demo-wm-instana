@@ -26,7 +26,7 @@ model PurchaseOrder {
   id               String   @id @default(uuid())
   supplierId       String   // FK - references Supplier.id
   orderDate        DateTime @default(now())
-  totalAmount      Float    @db.Decimal(12, 2)
+  totalAmount      Decimal  @db.Decimal(12, 2)
   status           String   @default("PENDING") // PENDING | APPROVED | DELIVERED | CANCELLED
   notes            String?
   createdAt        DateTime @default(now())

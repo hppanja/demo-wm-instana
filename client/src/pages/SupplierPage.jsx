@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import api, { api as apiClient } from '../services/api'
+import apiClient from '../services/api'
 
 const SupplierPage = () => {
   const [suppliers, setSuppliers] = useState([])

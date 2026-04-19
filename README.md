@@ -5,12 +5,12 @@ A full-stack demonstration of **IBM Instana** observability integration with a m
 ## 🏗 Architecture Overview
 
 ```
-┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│  React Frontend │────▶│   Express API    │────▶│  PostgreSQL DB  │
-│  (Port 3000)    │◀───▶│  + Prisma ORM   │◀───▶│  Port 5432     │
-└─────────────────┘     └──────────────────┘     └─────────────────┘
-         ▲                      │
-         │                      ▼
+┌─────────────────┐       ┌──────────────────┐       ┌─────────────────┐
+│  React Frontend │─────▶│   Express API    │─────▶│  PostgreSQL DB  │
+│  (Port 3000)    │◀───▶│  + Prisma ORM    │◀───▶│  Port 5432      │
+└─────────────────┘       └──────────────────┘       └─────────────────┘
+         ▲                                                            │
+         │                                                            ▼
          └──────▶ Instana Collector (Auto-tracing all spans) ◀──────┘
 ```
 
@@ -26,7 +26,7 @@ A full-stack demonstration of **IBM Instana** observability integration with a m
 
 ```bash
 # Build and run everything with a single command
-docker-compose up -d --build
+docker compose up -d --build
 
 # Access the application:
 #   Frontend: http://localhost:3000

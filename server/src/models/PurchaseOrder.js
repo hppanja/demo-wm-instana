@@ -1,5 +1,5 @@
 // Purchase Order Model Layer - Service abstraction for Instana tracing
-const { PrismaClient } = require('prisma')
+const { PrismaClient } = require('@prisma/client')
 
 class PurchaseOrderService {
   constructor() {

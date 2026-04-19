@@ -1,5 +1,5 @@
 // Supplier Model Layer - Service abstraction for Instana tracing
-const { PrismaClient } = require('prisma')
+const { PrismaClient } = require('@prisma/client')
 
 class SupplierService {
   constructor() {
