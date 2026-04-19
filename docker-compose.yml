@@ -1,0 +1,84 @@
+# docker-compose.yml for Instana Observability Demo
+# This spins up PostgreSQL, Backend API, and React Frontend
+
+version: '3.8'
+
+services:
+  # PostgreSQL Database Service
+  db:
+    image: postgres:16-alpine
+    container_name: instana-demo-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: demo_store
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend API Service (Node.js + Express)
+  backend:
+    image: node:20-alpine
+    container_name: instana-demo-backend
+    working_dir: /app
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/demo_store?schema=public
+    command: sh -c "npx prisma migrate dev --name init && npm run dev"
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      instana-demo-net
+
+  # React Frontend Service (Vite)
+  frontend:
+    image: node:20-alpine
+    container_name: instana-demo-frontend
+    working_dir: /app/client
+    volumes:
+      - ./client:/app/client
+      - /app/client/node_modules
+    environment:
+      NODE_ENV: development
+    command: sh -c "npm install && npm run dev -- --host"
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_started
+    networks:
+      instana-demo-net
+
+  # Instana Agent (Optional - for production observability)
+  instana-agent:
+    image: ghcr.io/instana/agent-nodejs:${INSTANA_AGENT_VERSION:-4.12.0}
+    container_name: instana-agent
+    environment:
+      INSTANA_ACCESS_KEY_ID: ${INSTANA_ACCESS_KEY_ID:-""}
+      INSTANA_WRITE_KEY: ${INSTANA_WRITE_KEY:-""}
+      INSTANA_ENABLED: "true"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      instana-demo-net
+
+networks:
+  instana-demo-net:
+    driver: bridge
+
+volumes:
+  pgdata:
