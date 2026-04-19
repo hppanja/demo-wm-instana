@@ -1,0 +1,16 @@
+{
+  "name": "server",
+  "version": "1.0.0",
+  "description": "Backend API for Instana Observability Demo",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node src/index.js",
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "@instana/collector": "^4.12.0",
+    "express": "^4.18.2",
+    "pg": "^8.11.3",
+    "prisma": "^5.7.1"
+  }
+}

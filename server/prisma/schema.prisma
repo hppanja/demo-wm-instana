@@ -1,0 +1,37 @@
+// Database schema for Instana Observability Demo
+// Models: Suppliers and PurchaseOrders with relational FK
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+}
+
+model Supplier {
+  id           String   @id @default(uuid())
+  name         String
+  contactEmail String?
+  address      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  /// Relational: Link to PurchaseOrders (n:1 relationship)
+  purchaseOrders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id               String   @id @default(uuid())
+  supplierId       String   // FK - references Supplier.id
+  orderDate        DateTime @default(now())
+  totalAmount      Float    @db.Decimal(12, 2)
+  status           String   @default("PENDING") // PENDING | APPROVED | DELIVERED | CANCELLED
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  /// Inverse relation back to Supplier (for tracing in Instana)
+  supplier         Supplier  @relation(fields: [supplierId], references: [id])
+}
