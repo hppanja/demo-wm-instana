@@ -36,6 +36,9 @@ services:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/demo_store?schema=public
       INSTANA_AGENT_HOST: instana-agent-host
       INSTANA_AGENT_PORT: 42699
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
     extra_hosts:
       - "instana-agent-host:host-gateway"
     command: sh -c "apk add --no-cache openssl && npm install --no-package-lock && npx prisma@5 migrate dev --name init && npm run dev"
@@ -53,6 +56,33 @@ services:
     networks:
       - instana-demo-net
 
+  # Python Flask Middleware (JSON<->XML translation + Instana tracing)
+  middleware:
+    build:
+      context: ./middleware
+      dockerfile: Dockerfile
+    container_name: instana-demo-middleware
+    environment:
+      BACKEND_URL: http://backend:3001
+      INSTANA_SERVICE_NAME: purchase-orders-middleware
+      INSTANA_AGENT_HOST: instana-agent-host
+      INSTANA_AGENT_PORT: 42699
+    extra_hosts:
+      - "instana-agent-host:host-gateway"
+    ports:
+      - "3002:3002"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:3002/health')\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - instana-demo-net
+
   # React Frontend Service (Vite)
   frontend:
     image: node:20-alpine
@@ -67,7 +97,7 @@ services:
     ports:
       - "3000:3000"
     depends_on:
-      backend:
+      middleware:
         condition: service_healthy
     networks:
       - instana-demo-net

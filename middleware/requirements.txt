@@ -1,0 +1,4 @@
+flask==3.0.3
+requests==2.31.0
+instana==3.13.0
+lxml==5.2.1
