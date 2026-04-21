@@ -43,7 +43,43 @@ docker compose up -d --build
 #   Backend:    http://localhost:3001/health
 ```
 
-### Option 2: Local Development
+All images are self-contained — dependencies and application code are baked in at build time. No local directory mounts are used.
+
+### Option 2: Air-Gapped Deployment
+
+Use this when the target machine has no internet access. Build and export the images on a connected machine, transfer them, then run on the air-gapped machine.
+
+**Step 1 — Build and export on the source machine:**
+
+```bash
+# Build all images
+docker compose up -d --build
+
+# Stop containers (images are retained)
+docker compose down
+
+# Export all required images into a single archive
+docker save instana-demo-backend:latest instana-demo-middleware:latest \
+            instana-demo-frontend:latest postgres:16-alpine \
+  | gzip > instana-demo-images.tar.gz
+```
+
+**Step 2 — Transfer the archive** to the air-gapped machine (USB, secure copy, etc.).
+
+**Step 3 — Load and run on the air-gapped machine:**
+
+```bash
+# Load images into Docker
+docker load < instana-demo-images.tar.gz
+
+# Copy docker-compose-airgapped.yml to the machine (no source code needed)
+# Then start all services
+docker compose -f docker-compose-airgapped.yml up -d
+```
+
+> Only `docker-compose-airgapped.yml` is needed on the air-gapped machine — no source code, no `node_modules`, no Python packages.
+
+### Option 3: Local Development
 
 See [LOCAL_SETUP.md](./LOCAL_SETUP.md) for step-by-step instructions.
 
@@ -127,7 +163,9 @@ demo-wm-instana/
 │   │   ├── components/    # Navbar, forms, modals, tables
 │   │   ├── pages/         # SupplierPage, PurchaseOrderPage
 │   │   └── services/api.js  # Axios client with trace headers
-│   └── index.html          # Instana EUM snippet
+│   ├── index.html          # Instana EUM snippet
+│   ├── Dockerfile          # Multi-stage: Vite build → nginx
+│   └── nginx.conf          # Serves static files, proxies /api to middleware
 │
 ├── server/                # Node.js Backend API
 │   ├── src/
@@ -137,14 +175,18 @@ demo-wm-instana/
 │   │   ├── models/        # Prisma service layer
 │   │   └── utils/         # XML response utilities
 │   ├── prisma/schema.prisma
+│   ├── Dockerfile          # Installs deps, generates Prisma client
+│   ├── docker-entrypoint.sh  # Runs prisma migrate deploy then starts server
 │   └── README.md          # Backend API reference
 │
 ├── middleware/            # Python Flask JSON↔XML Proxy
 │   ├── app.py             # Entry point (Instana init first)
 │   ├── requirements.txt
+│   ├── Dockerfile          # Self-contained Python image
 │   └── README.md          # Middleware API reference
 │
-├── docker-compose.yml     # Docker orchestration
+├── docker-compose.yml          # Builds and tags all images
+├── docker-compose-airgapped.yml  # Runs pre-loaded images (no build)
 ├── LOCAL_SETUP.md         # Local development guide
 └── README.md              # This file
 ```

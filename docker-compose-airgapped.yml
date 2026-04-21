@@ -1,0 +1,98 @@
+# docker-compose-airgapped.yml
+# For running on an air-gapped machine using pre-exported Docker images.
+#
+# On the source machine, export images after building with docker-compose.yml:
+#   docker save instana-demo-backend:latest instana-demo-middleware:latest \
+#               instana-demo-frontend:latest postgres:16-alpine \
+#               | gzip > instana-demo-images.tar.gz
+#
+# On the air-gapped machine, load and run:
+#   docker load < instana-demo-images.tar.gz
+#   docker compose -f docker-compose-airgapped.yml up -d
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: instana-demo-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: demo_store
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - instana-demo-net
+
+  backend:
+    image: instana-demo-backend:latest
+    container_name: instana-demo-backend
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/demo_store?schema=public
+      INSTANA_AGENT_HOST: instana-agent-host
+      INSTANA_AGENT_PORT: 42699
+    extra_hosts:
+      - "instana-agent-host:host-gateway"
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    networks:
+      - instana-demo-net
+
+  middleware:
+    image: instana-demo-middleware:latest
+    container_name: instana-demo-middleware
+    environment:
+      BACKEND_URL: http://backend:3001
+      INSTANA_SERVICE_NAME: purchase-orders-middleware
+      INSTANA_AGENT_HOST: instana-agent-host
+      INSTANA_AGENT_PORT: 42699
+    extra_hosts:
+      - "instana-agent-host:host-gateway"
+    ports:
+      - "3002:3002"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:3002/health')\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - instana-demo-net
+
+  frontend:
+    image: instana-demo-frontend:latest
+    container_name: instana-demo-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      middleware:
+        condition: service_healthy
+    networks:
+      - instana-demo-net
+
+networks:
+  instana-demo-net:
+    driver: bridge
+
+volumes:
+  pgdata:

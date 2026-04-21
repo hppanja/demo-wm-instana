@@ -24,12 +24,11 @@ services:
 
   # Backend API Service (Node.js + Express)
   backend:
-    image: node:20-alpine
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    image: instana-demo-backend:latest
     container_name: instana-demo-backend
-    working_dir: /app
-    volumes:
-      - ./server:/app
-      - /app/node_modules
     environment:
       NODE_ENV: development
       PORT: 3001
@@ -41,7 +40,6 @@ services:
       - 8.8.4.4
     extra_hosts:
       - "instana-agent-host:host-gateway"
-    command: sh -c "apk add --no-cache openssl && npm install --no-package-lock && npx prisma@5 migrate dev --name init && npm run dev"
     ports:
       - "3001:3001"
     depends_on:
@@ -61,6 +59,7 @@ services:
     build:
       context: ./middleware
       dockerfile: Dockerfile
+    image: instana-demo-middleware:latest
     container_name: instana-demo-middleware
     environment:
       BACKEND_URL: http://backend:3001
@@ -83,17 +82,13 @@ services:
     networks:
       - instana-demo-net
 
-  # React Frontend Service (Vite)
+  # React Frontend Service (nginx serving Vite production build)
   frontend:
-    image: node:20-alpine
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    image: instana-demo-frontend:latest
     container_name: instana-demo-frontend
-    working_dir: /app/client
-    volumes:
-      - ./client:/app/client
-      - /app/client/node_modules
-    environment:
-      NODE_ENV: development
-    command: sh -c "npm install && npm run dev"
     ports:
       - "3000:3000"
     depends_on:
