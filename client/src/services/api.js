@@ -35,15 +35,15 @@ export const api = {
     getAll: () => apiClient.get('/suppliers'),
     getById: (id) => apiClient.get(`/suppliers/${id}`),
     create: (data) => apiClient.post('/suppliers', data),
-    update: (id, data) => apiClient.put(`/suppliers/${id}`, data),
-    delete: (id) => apiClient.delete(`/suppliers/${id}`)
+    update: (id, data) => apiClient.put(`/suppliers`, data),
+    delete: (id) => apiClient.delete(`/suppliers`, {params:{id}})
   },
   purchaseOrders: {
     getAll: () => apiClient.get('/purchase-orders'),
     getById: (id) => apiClient.get(`/purchase-orders/${id}`),
     create: (data) => apiClient.post('/purchase-orders', data),
-    update: (id, data) => apiClient.put(`/purchase-orders/${id}`, data),
-    delete: (id) => apiClient.delete(`/purchase-orders/${id}`)
+    update: (id, data) => apiClient.put(`/purchase-orders`, data),
+    delete: (id) => apiClient.delete(`/purchase-orders`, {params:{id}})
   }
 }
 

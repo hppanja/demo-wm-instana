@@ -26,7 +26,7 @@ const SupplierPage = () => {
     e.preventDefault()
     try {
       if (formData.id) {
-        await apiClient.put(`/suppliers/${formData.id}`, formData)
+        await apiClient.put(`/suppliers`, formData)
       } else {
         await apiClient.post('/suppliers', formData)
       }
@@ -41,7 +41,7 @@ const SupplierPage = () => {
   const handleDelete = async (id) => {
     if (!confirm('Are you sure?')) return
     try {
-      await apiClient.delete(`/suppliers/${id}`)
+      await apiClient.delete(`/suppliers`, {params:{id}})
       fetchSuppliers()
     } catch (error) {
       console.error('Failed to delete supplier:', error)

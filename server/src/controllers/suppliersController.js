@@ -1,38 +1,44 @@
+// Suppliers Controller - Handles HTTP request/response for Supplier endpoints
 const SupplierService = require('../models/Supplier')
-const { sendXml } = require('../utils/xmlResponse')
 
+/**
+ * GET /api/suppliers - Fetch all suppliers
+ */
 exports.getAllSuppliers = async (req, res) => {
   try {
     const service = new SupplierService()
     const suppliers = await service.findAll()
-    sendXml(res, 200, { data: suppliers })
+    res.json({ data: suppliers })
   } catch (error) {
     console.error('Error fetching suppliers:', error.message)
-    sendXml(res, 500, { error: 'Failed to fetch suppliers', message: error.message })
+    res.status(500).json({ error: 'Failed to fetch suppliers', message: error.message })
   }
 }
 
+/**
+ * GET /api/suppliers/:id - Fetch single supplier by ID
+ */
 exports.getSupplierById = async (req, res) => {
   try {
     const service = new SupplierService()
     const supplier = await service.findById(req.params.id)
-    sendXml(res, 200, { data: supplier })
+    res.json({ data: supplier })
   } catch (error) {
     console.error('Error fetching supplier:', error.message)
-    sendXml(res, 404, { error: 'Supplier not found' })
+    res.status(404).json({ error: 'Supplier not found' })
   }
 }
 
+/**
+ * POST /api/suppliers - Create new supplier
+ */
 exports.createSupplier = async (req, res) => {
   try {
     const service = new SupplierService()
-    const body = req.body.supplier || {}
-    const name = body.name
-    const contactEmail = body.contactemail
-    const address = body.address
+    const { name, contactEmail, address } = req.body
 
     if (!name || !name.trim()) {
-      return sendXml(res, 400, { error: 'Name is required' })
+      return res.status(400).json({ error: 'Name is required' })
     }
 
     const supplier = await service.create({
@@ -40,41 +46,44 @@ exports.createSupplier = async (req, res) => {
       contactEmail: contactEmail?.trim(),
       address: address?.trim()
     })
-    sendXml(res, 201, { data: supplier })
+    res.status(201).json({ data: supplier })
   } catch (error) {
     console.error('Error creating supplier:', error.message)
-    sendXml(res, 500, { error: 'Failed to create supplier', message: error.message })
+    res.status(500).json({ error: 'Failed to create supplier', message: error.message })
   }
 }
 
+/**
+ * PUT /api/suppliers/:id - Update supplier by ID
+ */
 exports.updateSupplier = async (req, res) => {
   try {
     const service = new SupplierService()
-    const body = req.body.supplier || {}
-    const name = body.name
-    const contactEmail = body.contactemail
-    const address = body.address
+    const { name, contactEmail, address } = req.body
 
     const updated = await service.update(req.params.id, {
       name: name?.trim(),
       contactEmail: contactEmail?.trim(),
       address: address?.trim()
     })
-    sendXml(res, 200, { data: updated })
+    res.json({ data: updated })
   } catch (error) {
     console.error('Error updating supplier:', error.message)
-    sendXml(res, 404, { error: 'Supplier not found' })
+    res.status(404).json({ error: 'Supplier not found' })
   }
 }
 
+/**
+ * DELETE /api/suppliers/:id - Delete supplier by ID
+ */
 exports.deleteSupplier = async (req, res) => {
   try {
     const service = new SupplierService()
     await service.delete(req.params.id)
-    sendXml(res, 200, { message: 'Supplier deleted successfully' })
+    res.json({ message: 'Supplier deleted successfully' })
   } catch (error) {
     console.error('Error deleting supplier:', error.message)
-    sendXml(res, 404, { error: 'Supplier not found or cannot be deleted' })
+    res.status(404).json({ error: 'Supplier not found or cannot be deleted' })
   }
 }
 

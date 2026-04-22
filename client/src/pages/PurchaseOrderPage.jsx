@@ -50,7 +50,7 @@ const PurchaseOrderPage = () => {
     e.preventDefault()
     try {
       if (formData.id) {
-        await apiClient.put(`/purchase-orders/${formData.id}`, formData)
+        await apiClient.put(`/purchase-orders`, formData)
       } else {
         await apiClient.post('/purchase-orders', formData)
       }
@@ -65,7 +65,7 @@ const PurchaseOrderPage = () => {
   const handleDelete = async (id) => {
     if (!confirm('Are you sure?')) return
     try {
-      await apiClient.delete(`/purchase-orders/${id}`)
+      await apiClient.delete(`/purchase-orders`, {params:{id}})
       fetchOrders()
     } catch (error) {
       console.error('Failed to delete purchase order:', error)

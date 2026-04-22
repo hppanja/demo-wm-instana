@@ -62,7 +62,7 @@ services:
     image: instana-demo-middleware:latest
     container_name: instana-demo-middleware
     environment:
-      BACKEND_URL: http://backend:3001
+      BACKEND_URL: https://10.10.62.70:5543
       INSTANA_SERVICE_NAME: purchase-orders-middleware
       INSTANA_AGENT_HOST: instana-agent-host
       INSTANA_AGENT_PORT: 42699
@@ -70,15 +70,15 @@ services:
       - "instana-agent-host:host-gateway"
     ports:
       - "3002:3002"
-    depends_on:
-      backend:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:3002/health')\" || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
+    # depends_on:
+    #   backend:
+    #     condition: service_healthy
+    # healthcheck:
+    #   test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:3002/health')\" || exit 1"]
+    #   interval: 10s
+    #   timeout: 5s
+    #   retries: 10
+    #   start_period: 30s
     networks:
       - instana-demo-net
 
@@ -91,9 +91,9 @@ services:
     container_name: instana-demo-frontend
     ports:
       - "3000:3000"
-    depends_on:
-      middleware:
-        condition: service_healthy
+    # depends_on:
+    #   middleware:
+    #     condition: service_healthy
     networks:
       - instana-demo-net
 

@@ -1,93 +1,93 @@
+// Purchase Orders Controller - Handles HTTP request/response for Purchase Order endpoints
 const PurchaseOrderService = require('../models/PurchaseOrder')
-const { sendXml } = require('../utils/xmlResponse')
 
+/**
+ * GET /api/purchase-orders - Fetch all purchase orders with supplier details
+ */
 exports.getAllPurchaseOrders = async (req, res) => {
   try {
     const service = new PurchaseOrderService()
     const orders = await service.findAll()
-    sendXml(res, 200, { data: orders })
+    res.json({ data: orders })
   } catch (error) {
     console.error('Error fetching purchase orders:', error.message)
-    sendXml(res, 500, { error: 'Failed to fetch purchase orders', message: error.message })
+    res.status(500).json({ error: 'Failed to fetch purchase orders', message: error.message })
   }
 }
 
+/**
+ * GET /api/purchase-orders/:id - Fetch single PO by ID with supplier details
+ */
 exports.getPurchaseOrderById = async (req, res) => {
   try {
     const service = new PurchaseOrderService()
     const order = await service.findById(req.params.id)
-    sendXml(res, 200, { data: order })
+    res.json({ data: order })
   } catch (error) {
     console.error('Error fetching purchase order:', error.message)
-    sendXml(res, 404, { error: 'Purchase Order not found' })
+    res.status(404).json({ error: 'Purchase Order not found' })
   }
 }
 
+/**
+ * POST /api/purchase-orders - Create new Purchase Order
+ */
 exports.createPurchaseOrder = async (req, res) => {
   try {
     const service = new PurchaseOrderService()
-    const body = req.body.purchaseorder || {}
-    const supplierId = body.supplierid
-    const orderDate = body.orderdate
-    const totalAmount = body.totalamount
-    const status = body.status
-    const notes = body.notes
+    const { supplierId, orderDate, totalAmount, status, notes } = req.body
 
-    const parsedAmount = parseFloat(String(totalAmount))
-    if (!supplierId || isNaN(parsedAmount) || !isFinite(parsedAmount) || parsedAmount < 0 || parsedAmount >= 10000000000) {
-      return sendXml(res, 400, { error: 'Missing required fields: supplierId and valid totalAmount (0 to 9,999,999,999.99)' })
+    if (!supplierId || !totalAmount || Number.isNaN(totalAmount)) {
+      return res.status(400).json({ error: 'Missing required fields: supplierId and valid totalAmount' })
     }
 
     const order = await service.create({
       supplierId,
-      orderDate: orderDate ? new Date(orderDate) : new Date(),
-      totalAmount: parsedAmount,
+      orderDate: new Date(orderDate) || new Date(),
+      totalAmount: parseFloat(totalAmount),
       status: status || 'PENDING',
       notes: notes?.trim()
     }, { supplierId })
-    sendXml(res, 201, { data: order })
+    res.status(201).json({ data: order })
   } catch (error) {
     console.error('Error creating purchase order:', error.message)
-    sendXml(res, 500, { error: 'Failed to create purchase order', message: error.message })
+    res.status(500).json({ error: 'Failed to create purchase order', message: error.message })
   }
 }
 
+/**
+ * PUT /api/purchase-orders/:id - Update Purchase Order
+ */
 exports.updatePurchaseOrder = async (req, res) => {
   try {
     const service = new PurchaseOrderService()
-    const body = req.body.purchaseorder || {}
-    const supplierId = body.supplierid
-    const orderDate = body.orderdate
-    const totalAmount = body.totalamount
-    const status = body.status
-    const notes = body.notes
+    const { supplierId, orderDate, totalAmount, status, notes } = req.body
 
     const updated = await service.update(req.params.id, {
       supplierId: supplierId?.trim(),
       orderDate: orderDate ? new Date(orderDate) : undefined,
-      totalAmount: (() => {
-        if (totalAmount === undefined || totalAmount === null || totalAmount === '') return undefined
-        const v = parseFloat(String(totalAmount))
-        return isFinite(v) && v >= 0 && v < 10000000000 ? v : undefined
-      })(),
+      totalAmount: totalAmount ? parseFloat(totalAmount) : undefined,
       status: status?.toUpperCase() || undefined,
       notes: notes?.trim()
     })
-    sendXml(res, 200, { data: updated })
+    res.json({ data: updated })
   } catch (error) {
     console.error('Error updating purchase order:', error.message)
-    sendXml(res, 404, { error: 'Purchase Order not found' })
+    res.status(404).json({ error: 'Purchase Order not found' })
   }
 }
 
+/**
+ * DELETE /api/purchase-orders/:id - Delete Purchase Order
+ */
 exports.deletePurchaseOrder = async (req, res) => {
   try {
     const service = new PurchaseOrderService()
     await service.delete(req.params.id)
-    sendXml(res, 200, { message: 'Purchase order deleted successfully' })
+    res.json({ message: 'Purchase order deleted successfully' })
   } catch (error) {
     console.error('Error deleting purchase order:', error.message)
-    sendXml(res, 404, { error: 'Purchase Order not found or cannot be deleted' })
+    res.status(404).json({ error: 'Purchase Order not found or cannot be deleted' })
   }
 }
 
